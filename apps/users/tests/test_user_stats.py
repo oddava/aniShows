@@ -1,11 +1,15 @@
 """One stats implementation (spec 3 P1-5): every path computes the same numbers."""
 
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 
 from ...animes.models import Anime, UserFavorite
 from ..models import UserAnimeList, UserFollow, UserStats
 from ..services.celery_tasks import UserTaskService
+from ..services.profile_service import get_current_user_profile
 from ..services.stats_service import (
     STATS_FIELDS,
     calculate_user_stats,
@@ -75,3 +79,50 @@ class UserStatsTests(TestCase):
         UserTaskService.update_user_stats(user_id=self.user.id)
 
         self.assertEqual(UserStats.objects.get(user=self.user).episodes_watched, 2)
+
+
+class FollowCountTests(TestCase):
+    """Follow counts on profiles never wait for the async stats refresh."""
+
+    def setUp(self):
+        cache.clear()
+        self.me = User.objects.create_user(username="me", email="me@example.com", password="x")
+        self.friend = User.objects.create_user(
+            username="friend", email="fr@example.com", password="x"
+        )
+
+    def _follow_counts(self, user):
+        stats = UserStats.objects.get(user=user)
+        return stats.followers_count, stats.following_count
+
+    @patch("apps.users.tasks.request_user_stats_refresh")
+    def test_own_profile_without_a_stats_row_counts_follows(self, _refresh):
+        UserFollow.objects.create(follower=self.me, following=self.friend)
+        UserFollow.objects.create(follower=self.friend, following=self.me)
+        self.assertFalse(UserStats.objects.filter(user=self.me).exists())
+
+        data = get_current_user_profile(self.me.id).data
+
+        self.assertEqual((data["followers_count"], data["following_count"]), (1, 1))
+
+    def test_follow_and_unfollow_update_existing_stats_rows(self):
+        create_or_update_user_stats(self.me)
+        create_or_update_user_stats(self.friend)
+
+        follow = UserFollow.objects.create(follower=self.me, following=self.friend)
+        UserFollow.objects.create(follower=self.friend, following=self.me)
+        self.assertEqual(self._follow_counts(self.me), (1, 1))
+        self.assertEqual(self._follow_counts(self.friend), (1, 1))
+
+        follow.delete()
+        self.assertEqual(self._follow_counts(self.me), (1, 0))
+        self.assertEqual(self._follow_counts(self.friend), (0, 1))
+
+    def test_deleting_an_account_drops_the_other_side_counts(self):
+        create_or_update_user_stats(self.friend)
+        UserFollow.objects.create(follower=self.me, following=self.friend)
+        self.assertEqual(self._follow_counts(self.friend), (1, 0))
+
+        self.me.delete()
+
+        self.assertEqual(self._follow_counts(self.friend), (0, 0))
