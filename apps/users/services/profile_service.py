@@ -140,9 +140,9 @@ def _get_stats_snapshot(user):
     except UserStats.DoesNotExist:
         from .stats_service import calculate_user_stats
 
+        # Computed live, follow counts included (they used to be zeroed here,
+        # so a user with no ``UserStats`` row saw 0 followers on their own profile).
         stats_data = calculate_user_stats(user)
-        stats_data["followers_count"] = 0
-        stats_data["following_count"] = 0
 
         from ..tasks import request_user_stats_refresh
 

@@ -12,7 +12,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from django.db.models import Avg, Count, ExpressionWrapper, F, IntegerField, Q, Sum, Value
+from django.db.models import (
+    Avg,
+    Count,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+    Value,
+)
 from django.db.models.functions import Coalesce, NullIf
 from django.utils import timezone
 
@@ -150,6 +161,34 @@ def compute_user_stats(user_ids: Iterable[int]) -> dict[int, dict]:
             "resonance_count": int(resonance.get(uid, 0)),
         }
     return result
+
+
+def _follow_count(field: str):
+    """Live count of ``UserFollow`` rows whose ``field`` is the outer row's user."""
+    rows = (
+        UserFollow.objects.filter(**{field: OuterRef("user_id")})
+        .order_by()
+        .values(field)
+        .annotate(total=Count("id"))
+        .values("total")
+    )
+    return Coalesce(Subquery(rows, output_field=IntegerField()), 0)
+
+
+def refresh_follow_counts(user_ids: Iterable[int]) -> int:
+    """Rewrite the follow counters of existing ``UserStats`` rows in one UPDATE.
+
+    Called on every follow and unfollow, so the counters never wait for the
+    async full refresh. Users without a row are skipped: their profile counts
+    follows live until the row is first written.
+    """
+    ids = [uid for uid in dict.fromkeys(user_ids) if uid]
+    if not ids:
+        return 0
+    return UserStats.objects.filter(user_id__in=ids).update(
+        followers_count=_follow_count("following_id"),
+        following_count=_follow_count("follower_id"),
+    )
 
 
 def calculate_user_stats(user) -> dict:

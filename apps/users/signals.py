@@ -75,12 +75,20 @@ def _verify_user_profile(user, sociallogin):
                 email_address.save()
 
 
+def _refresh_follow_counts(follow):
+    """Keep both users' ``UserStats`` follow counters in step with the follow rows."""
+    from .services.stats_service import refresh_follow_counts
+
+    refresh_follow_counts([follow.follower_id, follow.following_id])
+
+
 @receiver(post_save, sender=UserFollow)
 def handle_new_follower(sender, instance, created, **kwargs):
     """Send notification and invalidate cache when someone is followed."""
     if not created:
         return
 
+    _refresh_follow_counts(instance)
     invalidate_profile_cache(instance.follower.username)
     invalidate_profile_cache(instance.following.username)
 
@@ -104,6 +112,9 @@ def handle_new_follower(sender, instance, created, **kwargs):
 @receiver(post_delete, sender=UserFollow)
 def handle_unfollow(sender, instance, **kwargs):
     """Invalidate cache when a follow relationship is deleted."""
+    # Before the existence check: when one side's account is deleted, the
+    # other side's counter still drops.
+    _refresh_follow_counts(instance)
     if not user_exists(instance.follower) or not user_exists(instance.following):
         return
 
