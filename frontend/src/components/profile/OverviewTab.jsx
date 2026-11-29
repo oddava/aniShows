@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
@@ -83,30 +82,6 @@ export default function OverviewTab({
     const { data: staffFavsData } = useQuery({ ...staffFavoriteQueries.overview(targetUsername, 12), ...query });
     const { data: summary, isPending: summaryPending, isError: summaryFailed, refetch: refetchSummary } = useQuery({ ...listQueries.summary(targetUsername), ...query });
     const { data: heatmapData } = useQuery({ ...activityQueries.heatmap(targetUsername), ...query, staleTime: 2 * 60 * 1000 });
-    const sideRef = useRef(null);
-
-    // The side column sticks while the shows scroll past. When it is taller
-    // than the window it sticks by its foot (a negative top), so every card in
-    // it is reached before it stops: X's sidebar, in CSS plus one measurement.
-    useEffect(() => {
-        const side = sideRef.current;
-        if (!side || typeof window === 'undefined') return undefined;
-        const place = () => {
-            const header = 60 + (document.documentElement.dataset.desktopNav === 'shown' ? 64 : 0);
-            side.style.top = `${Math.min(header + 16, window.innerHeight - side.offsetHeight - 24)}px`;
-        };
-        place();
-        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
-        observer?.observe(side);
-        const navObserver = typeof MutationObserver === 'function' ? new MutationObserver(place) : null;
-        navObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-desktop-nav'] });
-        window.addEventListener('resize', place);
-        return () => {
-            observer?.disconnect();
-            navObserver?.disconnect();
-            window.removeEventListener('resize', place);
-        };
-    });
 
     if (isPrivate) {
         return (
@@ -302,7 +277,7 @@ export default function OverviewTab({
             <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
                 <div className={`contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5 ${side.length > 0 ? '' : 'lg:col-span-2'}`}>{main}</div>
                 {side.length > 0 && (
-                    <aside ref={sideRef} className="contents lg:sticky lg:flex lg:min-w-0 lg:flex-col lg:gap-5" aria-label="About">{side}</aside>
+                    <aside className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5" aria-label="About">{side}</aside>
                 )}
             </div>
 
