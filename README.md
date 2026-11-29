@@ -1,117 +1,74 @@
 <p align="center">
-  <img src="frontend/public/anishows-icon-192.png" alt="AniShows" width="96">
+  <img src="frontend/public/anishows-icon-192.png" alt="AniShows" width="80">
 </p>
 
 <h1 align="center">AniShows</h1>
 
 <p align="center">
-  <strong>An open-source anime tracking, discovery, and community platform.</strong>
+  Track what you watch, see what airs tonight, and talk about it.<br>
+  <a href="https://anishows.com"><strong>anishows.com</strong></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12-blue?style=flat-square&logo=python" alt="Python 3.12">
-  <img src="https://img.shields.io/badge/Django-5.2-0C4B33?style=flat-square&logo=django" alt="Django 5.2">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react" alt="React 19">
-  <img src="https://img.shields.io/badge/License-MIT-black?style=flat-square" alt="MIT License">
+  <img src="docs/screenshots/home.webp" alt="AniShows home page" width="900">
 </p>
-
----
-
-## Overview
-
-AniShows is a full-stack platform for anime fans and communities. It brings together anime discovery, personal watch tracking, reviews, social profiles, forums, notifications, and admin tooling in one open-source codebase.
-
-Built with Django, React, PostgreSQL, Redis, and Celery, AniShows is designed to be both a polished user product and a maintainable platform for real operations.
-
-<!-- Add product screenshots or GIFs here. Suggested: home, anime detail, profile, forums, admin dashboard. -->
 
 ## Features
 
-- Browse seasonal, trending, top-rated, and scheduled anime.
-- Track watch status, episode progress, rewatches, favorites, and personal history.
-- Write spoiler-aware reviews with ratings, comments, reactions, and moderation tools.
-- Build social profiles with follows, badges, activity, avatars, banners, and privacy controls.
-- Discuss shows through forums with threads, nested posts, likes, and cached counters.
-- Sync and enrich catalog data from AniList (GraphQL), seeded by the Anime Offline Database, through background jobs.
-- Manage the platform with admin dashboards, reports, logs, import jobs, backups, metrics, and load-test tooling.
+- **Your list, your progress.** Track status, episode progress, rewatches and favorites.
+- **Airing schedule in your time zone.** See what's on this week, with your own shows first.
+- **Rate episodes, not just shows.** Per-episode scores alongside spoiler-aware reviews.
+- **Bring your list.** One-click import from MyAnimeList and AniList; export to JSON or MAL XML anytime.
+- **Community.** Profiles, follows, activity feeds, stats and live forums.
+- **Notifications.** In-app, email and web push. Installable as a PWA.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/anime.webp" alt="Anime page"></td>
+    <td><img src="docs/screenshots/schedule.webp" alt="Airing schedule"></td>
+  </tr>
+  <tr>
+    <td align="center">Anime page</td>
+    <td align="center">Airing schedule</td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/browse.webp" alt="Browse"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">Browse</td>
+  </tr>
+</table>
 
 ## Stack
 
-- **Backend**: Django, Django REST Framework, Channels, Celery.
-- **Frontend**: React, Vite, React Router, TanStack Query, Tailwind CSS.
-- **Data**: PostgreSQL, Redis, S3-compatible media storage.
-- **Ops**: Docker Compose, Caddy, Gunicorn + Uvicorn workers, Sentry, Prometheus, k6.
+Django · DRF · Channels · Celery · PostgreSQL · Redis · React · Vite · TanStack Query · Tailwind
 
-## Architecture
+Catalog data comes from AniList, seeded by the Anime Offline Database.
 
-```text
-React + Vite
-    |
-Django REST Framework + Channels
-    |
-PostgreSQL + Redis + Celery workers
-```
-
-## Repository
-
-```text
-apps/                    Django apps and service layers
-frontend/                React application
-docs/                    Operations and scaling notes
-monitoring/load-tests/   k6 benchmark scenarios
-backups/                 Backup, restore, export, and import scripts
-root/                    Django project settings and runtime entrypoints
-```
-
-## Local Development
+## Run locally
 
 ```bash
 cp .env.example .env
 make build
-make up          # web, celery, beat, frontend, db, redis, rustfs (migrations run on start)
+make up
 make superuser
 ```
 
-Everything is served through Vite at <http://localhost:5173>:
-
-- App: <http://localhost:5173>
-- API: <http://localhost:5173/api/v1/> (docs at `/api/docs/`)
-- Django admin: <http://localhost:5173/django-admin/>
-
-Backend and frontend sources are bind-mounted, so code changes hot-reload.
-Restart Celery after changing task code: `docker compose restart celery`.
-
-Optional services (compose profiles):
-
-| Profile | Services | When |
-|---|---|---|
-| `analytics` | Umami | Working on analytics |
-| `proxy` | Caddy on :80 | Testing prod-like routing |
-| `backup` | Backup scheduler | Testing backup scripts |
+Open <http://localhost:5173>. API docs are at `/api/docs/`.
 
 ```bash
-docker compose --profile analytics up -d
+make test    # backend tests
+make lint    # ruff
 ```
 
-Production uses the standalone `docker-compose.prod.yml` and is deployed by `deploy-prod.sh`.
-
-## Documentation
-
-- [Admin](docs/admin.md)
-- [Backups](docs/backups.md)
-- [Celery](docs/celery.md)
-- [API benchmarking](docs/api-benchmarking.md)
-- [Production scaling plan](docs/scaling/100k-production-plan.md)
+More in [`docs/`](docs): [admin](docs/admin.md), [backups](docs/backups.md), [Celery](docs/celery.md), [benchmarks](docs/api-benchmarking.md), [scaling](docs/scaling/100k-production-plan.md).
 
 ## Contributing
 
-Contributions are welcome.
-
-```bash
-make test
-make lint
-```
+Issues and pull requests are welcome.
 
 ## License
 
-AniShows is released under the [MIT License](LICENSE).
+[MIT](LICENSE)
