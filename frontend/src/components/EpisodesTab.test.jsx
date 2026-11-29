@@ -54,14 +54,14 @@ describe('EpisodesTab', () => {
             />
         );
 
-        expect(screen.getByText('4.25')).toBeInTheDocument();
-        expect(screen.getByText('(3)')).toBeInTheDocument();
+        expect(screen.getByText('4.25 (3)')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: /rate episode 1/i }));
-        fireEvent.click(screen.getByRole('option', { name: '5.0' }));
+        fireEvent.click(screen.getByRole('button', { name: /rate episode 1: 4\.5 stars/i }));
+        fireEvent.click(screen.getByRole('radio', { name: '5.0 stars' }));
         expect(onRateEpisode).toHaveBeenCalledWith(1, '5.0');
 
-        fireEvent.click(screen.getByLabelText(/clear rating for episode 1/i));
+        fireEvent.click(screen.getByRole('button', { name: /rate episode 1/i }));
+        fireEvent.click(screen.getByRole('button', { name: /clear rating for episode 1/i }));
         expect(onClearEpisodeRating).toHaveBeenCalledWith(1);
     });
 
@@ -85,8 +85,8 @@ describe('EpisodesTab', () => {
             />
         );
 
-        expect(screen.queryByLabelText(/rate episode 1/i)).not.toBeInTheDocument();
-        expect(screen.queryByLabelText(/clear rating for episode 1/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /rate episode 1/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /mark episode/i })).not.toBeInTheDocument();
     });
 
     const episodes = [1, 2, 3].map((number) => ({ ...baseEpisode, number, title: `Episode ${number}` }));
@@ -126,19 +126,38 @@ describe('EpisodesTab', () => {
         expect(screen.queryByText('Watched')).not.toBeInTheDocument();
     });
 
-    it('sets progress to the row with "Watched through here"', () => {
+    it('ticks an episode and every one before it', () => {
         renderWithEntry({ listEntry: { id: 9, status: 'Watching', episodes_watched: 1 } });
 
-        // The row already at the current progress offers nothing to do.
-        expect(screen.queryByRole('button', { name: /watched through here \(episode 1\)/i })).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: /watched through here \(episode 3\)/i }));
-
+        fireEvent.click(screen.getByRole('button', { name: 'Mark episodes 2–3 watched' }));
         expect(setProgress).toHaveBeenCalledWith(3);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark episode 2 watched' }));
+        expect(setProgress).toHaveBeenCalledWith(2);
+    });
+
+    it('unticks a watched episode back to the one before it', () => {
+        renderWithEntry({ listEntry: { id: 9, status: 'Watching', episodes_watched: 3 } });
+
+        // Every watched row offers its undo: none is left with a stale "set progress" action.
+        fireEvent.click(screen.getByRole('button', { name: 'Mark episode 3 unwatched' }));
+        expect(setProgress).toHaveBeenCalledWith(2);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark episodes 1–3 unwatched' }));
+        expect(setProgress).toHaveBeenCalledWith(0);
+    });
+
+    it('shows progress next to the episode count', () => {
+        renderWithEntry({ listEntry: { id: 9, status: 'Watching', episodes_watched: 1 } });
+
+        expect(screen.getByText('3 episodes')).toBeInTheDocument();
+        expect(screen.getByText(/\/ 3 watched/)).toBeInTheDocument();
     });
 
     it('offers no progress control to guests', () => {
         renderWithEntry({ isAuthenticated: false, listEntry: { id: 9, episodes_watched: 1 } });
 
-        expect(screen.queryByRole('button', { name: /watched through here/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /mark episode/i })).not.toBeInTheDocument();
+        expect(screen.queryByText(/watched$/)).not.toBeInTheDocument();
     });
 });
